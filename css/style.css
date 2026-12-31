@@ -34,3 +34,13 @@ td select { text-align: left; }
 .dot.anchor { background: #ff5555; }
 .dot.rest { background: #34d399; }
 .dot.guide { background: #22d3ee; }
+
+.panel-right { display: flex; flex-direction: column; }
+.view-tabs { display: flex; align-items: center; gap: 6px; padding: 8px 12px; background: #1b222c; border-bottom: 1px solid #303a48; flex-wrap: wrap; }
+.tab-btn.active { background: #2f81f7; border-color: #2f81f7; color: #fff; }
+.iso-controls { display: flex; align-items: center; gap: 6px; margin-left: auto; font-size: 12px; }
+.iso-controls select, .iso-controls input { background: #0d1117; color: #e6edf3; border: 1px solid #3c4a5e; padding: 3px 6px; border-radius: 4px; width: 85px; }
+.iso-controls select { width: 130px; }
+.iso-wrap { flex: 1; overflow: auto; background: #0d1117; position: relative; }
+#isoCanvas { display: block; max-width: 100%; height: auto; cursor: crosshair; }
+.hidden { display: none !important; }
