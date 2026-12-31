@@ -25,6 +25,12 @@
         <button id="btnLoadSample">예시 불러오기 (24")</button>
         <button id="btnExportJson">JSON 저장</button>
         <label class="file-btn">JSON 열기<input type="file" id="inputImportJson" accept=".json" hidden /></label>
+        <select id="solveMode" title="해석 하중 옵션">
+          <option value="W+T">자중 + 열팽창 (선형)</option>
+          <option value="W">자중만 (W)</option>
+          <option value="T">열팽창만 (T)</option>
+        </select>
+        <button id="btnRunSolver">선형 해석 실행</button>
       </div>
 
       <h2>노드 (Nodes) <button id="btnAddNode">+ 추가</button></h2>
@@ -52,6 +58,7 @@
       </div>
 
       <div id="validationMsg" class="status-box"></div>
+      <div id="solverSummary" class="status-box solver-box">해석 대기 중 (자체 계산값, 검증 전 사전 검토용)</div>
     </section>
 
     <section class="panel-right">
