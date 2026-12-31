@@ -233,7 +233,10 @@ export function solveLinearPipe(model, options = {}) {
     if (includeWeight && wUnit > 0) {
       const fLocal = zeros(12);
       const totalW = wUnit * L * G_ACCEL;
-      fLocal[1] = fLocal[7] = -totalW / 2;
+      fLocal[1] = -totalW / 2;          // 시작 노드 전단력
+      fLocal[5] = -(totalW * L) / 12;   // 시작 노드 모멘트 (local rz)
+      fLocal[7] = -totalW / 2;          // 끝 노드 전단력
+      fLocal[11] = (totalW * L) / 12;   // 끝 노드 모멘트 (local rz)
       const fGlobal = matVec(transpose(T), fLocal);
       for (let r = 0; r < 12; r++) F[map[r]] += fGlobal[r];
     }
