@@ -44,3 +44,4 @@ td select { text-align: left; }
 .iso-wrap { flex: 1; overflow: auto; background: #0d1117; position: relative; }
 #isoCanvas { display: block; max-width: 100%; height: auto; cursor: crosshair; }
 .hidden { display: none !important; }
+.solver-box { white-space: pre-wrap; color: #d2a8ff; border-color: #4c3b6e; max-height: 170px; overflow-y: auto; }
