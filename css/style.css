@@ -1,0 +1,36 @@
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+body { height: 100vh; display: flex; flex-direction: column; background: #12161c; color: #e6edf3; font-size: 13px; }
+header { display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; background: #1b222c; border-bottom: 1px solid #303a48; }
+header h1 { font-size: 16px; }
+.badge { background: #2f81f7; color: #fff; font-size: 11px; padding: 2px 6px; border-radius: 4px; margin-left: 6px; }
+.disclaimer { color: #f0b429; font-size: 12px; }
+
+main { flex: 1; display: flex; overflow: hidden; }
+.panel-left { width: 520px; min-width: 420px; padding: 12px; display: flex; flex-direction: column; gap: 10px; border-right: 1px solid #303a48; overflow-y: auto; }
+.panel-right { flex: 1; position: relative; background: #0d1117; }
+#viewport3d { width: 100%; height: 100%; }
+
+.toolbar { display: flex; gap: 8px; flex-wrap: wrap; }
+button, .file-btn { background: #263140; color: #e6edf3; border: 1px solid #3c4a5e; padding: 5px 10px; border-radius: 4px; cursor: pointer; font-size: 12px; }
+button:hover, .file-btn:hover { background: #334257; }
+h2 { font-size: 13px; display: flex; justify-content: space-between; align-items: center; margin-top: 6px; color: #9fb1c6; }
+
+.table-wrap { max-height: 240px; overflow-y: auto; border: 1px solid #303a48; border-radius: 4px; }
+table { width: 100%; border-collapse: collapse; font-size: 12px; }
+th, td { border-bottom: 1px solid #263140; padding: 4px; text-align: center; }
+th { background: #1b222c; position: sticky; top: 0; color: #9fb1c6; }
+td input, td select { width: 100%; background: #0d1117; color: #e6edf3; border: 1px solid #303a48; padding: 2px 4px; text-align: right; }
+td select { text-align: left; }
+.btn-del { background: #4a1e24; border-color: #7a2e36; padding: 2px 6px; }
+
+.status-box { padding: 8px; border-radius: 4px; background: #1b222c; border: 1px solid #303a48; font-size: 12px; color: #7ee787; min-height: 32px; }
+.status-box.error { color: #ff7b72; border-color: #7a2e36; }
+
+.legend { position: absolute; bottom: 12px; left: 12px; display: flex; gap: 12px; background: rgba(18, 22, 28, 0.85); padding: 6px 10px; border-radius: 4px; border: 1px solid #303a48; font-size: 11px; }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
+.dot.pipe { background: #4da3ff; }
+.dot.elbow { background: #ffb84d; }
+.dot.valve { background: #c084fc; }
+.dot.anchor { background: #ff5555; }
+.dot.rest { background: #34d399; }
+.dot.guide { background: #22d3ee; }

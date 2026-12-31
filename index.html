@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>PipeFlex Web - 1단계 (모델링 & 3D 뷰어)</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <header>
+    <h1>PipeFlex Web <span class="badge">Stage 1</span></h1>
+    <div class="disclaimer">자체 계산값, 검증 전 사전 검토용 | 단위: mm, kg, kg·m, kg/cm², °C (Y축 수직)</div>
+  </header>
+
+  <main>
+    <section class="panel-left">
+      <div class="toolbar">
+        <button id="btnLoadSample">예시 불러오기 (24")</button>
+        <button id="btnExportJson">JSON 저장</button>
+        <label class="file-btn">JSON 열기<input type="file" id="inputImportJson" accept=".json" hidden /></label>
+      </div>
+
+      <h2>노드 (Nodes) <button id="btnAddNode">+ 추가</button></h2>
+      <div class="table-wrap">
+        <table id="nodesTable">
+          <thead>
+            <tr>
+              <th>ID</th><th>X (mm)</th><th>Y (mm)</th><th>Z (mm)</th><th>Support</th><th>삭제</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <h2>요소 (Elements) <button id="btnAddElement">+ 추가</button></h2>
+      <div class="table-wrap">
+        <table id="elementsTable">
+          <thead>
+            <tr>
+              <th>ID</th><th>From</th><th>To</th><th>Type</th><th>R (mm)</th><th>W (kg)</th><th>길이(mm)</th><th>삭제</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <div id="validationMsg" class="status-box"></div>
+    </section>
+
+    <section class="panel-right">
+      <div id="viewport3d"></div>
+      <div class="legend">
+        <span><i class="dot pipe"></i>Pipe</span>
+        <span><i class="dot elbow"></i>Elbow</span>
+        <span><i class="dot valve"></i>Valve</span>
+        <span><i class="dot anchor"></i>Anchor</span>
+        <span><i class="dot rest"></i>Y-Rest</span>
+        <span><i class="dot guide"></i>Guide/Stop</span>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
