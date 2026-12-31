@@ -1,5 +1,6 @@
 import { createSampleModel, validateModel, getElementLength, SUPPORT_TYPES, ELEMENT_TYPES } from './model.js';
 import { PipeViewer3D } from './viewer3d.js';
+import { IsoTracer, computeNextCoord } from './iso_tracer.js';
 
 let model = createSampleModel();
 const viewer = new PipeViewer3D(document.getElementById('viewport3d'));
@@ -7,6 +8,40 @@ const viewer = new PipeViewer3D(document.getElementById('viewport3d'));
 const nodesTbody = document.querySelector('#nodesTable tbody');
 const elemsTbody = document.querySelector('#elementsTable tbody');
 const statusBox = document.getElementById('validationMsg');
+
+const tracer = new IsoTracer(document.getElementById('isoCanvas'), ({ isFirst, detected }) => {
+  if (isFirst) {
+    // 첫 클릭: 새 시작 노드(현재 모델 마지막 노드 또는 원점) 기준 트레이싱 시작
+    if (model.nodes.length === 0) {
+      model.nodes.push({ id: 10, x: 0, y: 0, z: 0, support: { type: 'ANCHOR', gap: 0, mu: 0 } });
+    }
+    const startNode = model.nodes[model.nodes.length - 1];
+    tracer.setLastPointNodeId(startNode.id);
+    statusBox.className = 'status-box';
+    statusBox.textContent = `시작 노드(${startNode.id}) 지정됨. 다음 꺾이는 점을 클릭하세요.`;
+    render();
+    return;
+  }
+
+  const mode = document.getElementById('isoAxisMode').value;
+  const axisKey = mode === 'AUTO' ? detected?.axis?.key : mode;
+  const lenMm = Number(document.getElementById('isoLength').value) || 1000;
+
+  if (!axisKey) return;
+
+  const prevNode = model.nodes[model.nodes.length - 1];
+  const nextId = Math.max(...model.nodes.map((n) => n.id), 0) + 10;
+  const nextCoord = computeNextCoord(prevNode, axisKey, lenMm);
+
+  model.nodes.push({ id: nextId, ...nextCoord, support: { type: 'NONE', gap: 0, mu: 0 } });
+  const nextElId = model.elements.length ? Math.max(...model.elements.map((e) => e.id)) + 1 : 1;
+  model.elements.push({ id: nextElId, from: prevNode.id, to: nextId, type: 'PIPE', bendRadius: 0, weight: 0 });
+
+  tracer.setLastPointNodeId(nextId);
+  render();
+  statusBox.className = 'status-box';
+  statusBox.textContent = `노드 ${nextId} 추가 (${axisKey}, ${lenMm}mm${detected ? `, 판별각 ${detected.screenAngleDeg}°` : ''})`;
+});
 
 function render() {
   renderNodes();
@@ -91,8 +126,58 @@ function renderElements() {
   });
 }
 
+// 탭 전환
+const tab3d = document.getElementById('tab3d');
+const tabIso = document.getElementById('tabIso');
+const viewport3d = document.getElementById('viewport3d');
+const isoWrap = document.getElementById('isoWrap');
+const isoControls = document.getElementById('isoControls');
+const legend3d = document.getElementById('legend3d');
+
+tab3d.addEventListener('click', () => {
+  tab3d.classList.add('active');
+  tabIso.classList.remove('active');
+  viewport3d.classList.remove('hidden');
+  legend3d.classList.remove('hidden');
+  isoWrap.classList.add('hidden');
+  isoControls.classList.add('hidden');
+  viewer.resize();
+});
+
+tabIso.addEventListener('click', () => {
+  tabIso.classList.add('active');
+  tab3d.classList.remove('active');
+  viewport3d.classList.add('hidden');
+  legend3d.classList.add('hidden');
+  isoWrap.classList.remove('hidden');
+  isoControls.classList.remove('hidden');
+  tracer.resize();
+});
+
+// ISO 파일 열기 / 초기화
+document.getElementById('inputIsoFile').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  try {
+    const info = await tracer.loadFile(file);
+    statusBox.className = 'status-box';
+    statusBox.textContent = info.type === 'pdf'
+      ? `PDF 로드 완료 (총 ${info.pages}페이지 중 1페이지 표시)`
+      : '이미지 로드 완료';
+  } catch (err) {
+    statusBox.className = 'status-box error';
+    statusBox.textContent = `도면 로드 실패: ${err.message}`;
+  }
+});
+
+document.getElementById('btnIsoClear').addEventListener('click', () => {
+  tracer.clearPoints();
+});
+
+// 기존 버튼 이벤트
 document.getElementById('btnLoadSample').addEventListener('click', () => {
   model = createSampleModel();
+  tracer.clearPoints();
   render();
 });
 
