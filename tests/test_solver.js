@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { solveLinearPipe, computeSectionProps, cantileverTipDeflectionTheory } from '../js/solver.js';
 
-// 1. 외팔보 끝단 처짐 이론해 검증 (열팽창 OFF, 집중하중 -1000kg 적용 시 모델로 근사 확인)
 const beamModel = {
   properties: {
     pipe: { od: 200, thickness: 10, corrosion: 0, E: 2100000, alpha: 0 },
@@ -14,7 +13,7 @@ const beamModel = {
     { id: 2, x: 5000, y: 0, z: 0, support: { type: 'NONE' } }
   ],
   elements: [
-    { id: 1, from: 1, to: 2, type: 'PIPE', weight: 1000 } // 절반(500kg)이 노드2에 작용
+    { id: 1, from: 1, to: 2, type: 'PIPE', weight: 1000 }
   ]
 };
 
@@ -25,7 +24,10 @@ const theoryUy = cantileverTipDeflectionTheory(500, 5000, 2100000, I);
 const relErr = Math.abs((tipUy - theoryUy) / theoryUy);
 assert.ok(relErr < 0.05, `외팔보 상대오차 과다: ${relErr}`);
 
-// 2. L형 배관 열팽창 변위 부호 검증 (+X 방향 팽창)
+// 평형 검증 추가
+const sumFy = resBeam.reactions.reduce((s, r) => s + r.fy, 0);
+assert.ok(Math.abs(sumFy - 1000) < 1, `외팔보 수직 평형 오차: ${sumFy}`);
+
 const lModel = {
   properties: {
     pipe: { od: 200, thickness: 10, corrosion: 0, E: 2100000, alpha: 1.2e-5 },
