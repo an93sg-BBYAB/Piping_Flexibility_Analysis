@@ -2,6 +2,7 @@ import { createSampleModel, validateModel, getElementLength, SUPPORT_TYPES, ELEM
 import { PipeViewer3D } from './viewer3d.js';
 import { IsoTracer, computeNextCoord } from './iso_tracer.js';
 import { solveLinearPipe } from './solver.js';
+import { runAllLoadCases } from './nonlinear_solver.js';
 
 let model = createSampleModel();
 const viewer = new PipeViewer3D(document.getElementById('viewport3d'));
@@ -248,6 +249,34 @@ document.getElementById('btnRunSolver').addEventListener('click', () => {
     `최대 변위: N${maxDisp.nodeId} ${maxDisp.mag.toFixed(2)} mm`,
     ...rxLines
   ].join('\n');
+});
+
+document.getElementById('btnRunSolver').addEventListener('click', () => {
+  const res = validateModel(model);
+  if (!res.valid) {
+    statusBox.className = 'status-box error';
+    statusBox.textContent = '모델 오류로 해석 중단: ' + res.errors.join(' | ');
+    return;
+  }
+
+  const cases = runAllLoadCases(model);
+  const ope = cases.OPE;
+
+  const maxOpe = ope.displacements.reduce((m, d) => {
+    const mag = Math.hypot(d.ux, d.uy, d.uz);
+    return mag > m.mag ? { nodeId: d.nodeId, mag } : m;
+  }, { nodeId: null, mag: 0 });
+
+  const lines = [
+    `[${ope.note}]`,
+    `OPE 수렴: ${ope.converged ? '완료' : '미수렴'} (${ope.iterations}회) | 들뜸 노드: ${ope.liftedNodes.length ? ope.liftedNodes.join(', ') : '없음'}`,
+    `OPE 최대 변위: N${maxOpe.nodeId} ${maxOpe.mag.toFixed(2)} mm`,
+    `내압 응력(운전): 축방향 ${ope.pressureStress.sAxial.toFixed(1)} / 원주 ${ope.pressureStress.sHoop.toFixed(1)} kg/cm²`,
+    ...ope.frictionSummary.map((f) => `마찰 N${f.nodeId}: |Fy|=${f.normalFy.toFixed(1)}kg, μ=${f.mu}, 최대마찰=${f.maxFriction.toFixed(1)}kg`),
+    ...ope.reactions.map((r) => `OPE N${r.nodeId}(${r.type}): F=(${r.fx.toFixed(1)}, ${r.fy.toFixed(1)}, ${r.fz.toFixed(1)}) kg`)
+  ];
+
+  document.getElementById('solverSummary').textContent = lines.join('\n');
 });
 
 render();
