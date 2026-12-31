@@ -1,5 +1,10 @@
 import assert from 'node:assert/strict';
-import { solveLinearPipe, computeSectionProps, cantileverTipDeflectionTheory } from '../js/solver.js';
+import {
+  solveLinearPipe,
+  computeSectionProps,
+  computeUnitWeightKgPerMm,
+  cantileverTipDeflectionTheory
+} from '../js/solver.js';
 
 const beamModel = {
   properties: {
@@ -12,22 +17,29 @@ const beamModel = {
     { id: 1, x: 0, y: 0, z: 0, support: { type: 'ANCHOR' } },
     { id: 2, x: 5000, y: 0, z: 0, support: { type: 'NONE' } }
   ],
-  elements: [
-    { id: 1, from: 1, to: 2, type: 'PIPE', weight: 1000 }
-  ]
+  elements: [{ id: 1, from: 1, to: 2, type: 'PIPE', weight: 1000 }]
 };
 
 const { I } = computeSectionProps(beamModel.properties.pipe);
+const wUnit = computeUnitWeightKgPerMm(beamModel);
+const L = 5000;
+const E_mm = 2100000 * 0.01;
+
 const resBeam = solveLinearPipe(beamModel, { includeWeight: true, includeThermal: false });
 const tipUy = resBeam.displacements[1].uy;
-const theoryUy = cantileverTipDeflectionTheory(500, 5000, 2100000, I);
+
+// 집중하중(노드2, 500kg) + 배관 등분포 자중 처짐 이론해
+const theoryUy =
+  cantileverTipDeflectionTheory(500, L, 2100000, I) - (wUnit * L ** 4) / (8 * E_mm * I);
 const relErr = Math.abs((tipUy - theoryUy) / theoryUy);
 assert.ok(relErr < 0.05, `외팔보 상대오차 과다: ${relErr}`);
 
-// 평형 검증 추가
+// 수직 평형 검증 (집중하중 1000kg + 배관 자중)
 const sumFy = resBeam.reactions.reduce((s, r) => s + r.fy, 0);
-assert.ok(Math.abs(sumFy - 1000) < 1, `외팔보 수직 평형 오차: ${sumFy}`);
+const expectedFy = 1000 + wUnit * L;
+assert.ok(Math.abs(sumFy - expectedFy) < 1, `외팔보 수직 평형 오차: ${sumFy} vs ${expectedFy}`);
 
+// L형 배관 열팽창 방향 검증
 const lModel = {
   properties: {
     pipe: { od: 200, thickness: 10, corrosion: 0, E: 2100000, alpha: 1.2e-5 },
