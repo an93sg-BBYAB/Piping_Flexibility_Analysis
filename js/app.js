@@ -1,6 +1,7 @@
 import { createSampleModel, validateModel, getElementLength, SUPPORT_TYPES, ELEMENT_TYPES } from './model.js';
 import { PipeViewer3D } from './viewer3d.js';
 import { IsoTracer, computeNextCoord } from './iso_tracer.js';
+import { solveLinearPipe } from './solver.js';
 
 let model = createSampleModel();
 const viewer = new PipeViewer3D(document.getElementById('viewport3d'));
@@ -216,6 +217,37 @@ document.getElementById('inputImportJson').addEventListener('change', (e) => {
     }
   };
   reader.readAsText(file);
+});
+
+document.getElementById('btnRunSolver').addEventListener('click', () => {
+  const res = validateModel(model);
+  if (!res.valid) {
+    statusBox.className = 'status-box error';
+    statusBox.textContent = '모델 오류로 해석 중단: ' + res.errors.join(' | ');
+    return;
+  }
+
+  const mode = document.getElementById('solveMode').value;
+  const out = solveLinearPipe(model, {
+    includeWeight: mode.includes('W'),
+    includeThermal: mode.includes('T')
+  });
+
+  const maxDisp = out.displacements.reduce((m, d) => {
+    const mag = Math.hypot(d.ux, d.uy, d.uz);
+    return mag > m.mag ? { nodeId: d.nodeId, mag, d } : m;
+  }, { nodeId: null, mag: 0, d: null });
+
+  const rxLines = out.reactions.map(
+    (r) => `N${r.nodeId}(${r.type}): F=(${r.fx.toFixed(1)}, ${r.fy.toFixed(1)}, ${r.fz.toFixed(1)}) kg, M=(${r.mx.toFixed(1)}, ${r.my.toFixed(1)}, ${r.mz.toFixed(1)}) kg·m`
+  );
+
+  const summaryEl = document.getElementById('solverSummary');
+  summaryEl.textContent = [
+    `[${out.note}] 모드=${mode}`,
+    `최대 변위: N${maxDisp.nodeId} ${maxDisp.mag.toFixed(2)} mm`,
+    ...rxLines
+  ].join('\n');
 });
 
 render();
