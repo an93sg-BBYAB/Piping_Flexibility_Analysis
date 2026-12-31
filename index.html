@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <title>PipeFlex Web - 1단계 (모델링 & 3D 뷰어)</title>
+  <title>PipeFlex Web - 2단계 (도면 클릭 모델링 & 3D 뷰어)</title>
   <link rel="stylesheet" href="css/style.css" />
   <script type="importmap">
     {
@@ -15,7 +15,7 @@
 </head>
 <body>
   <header>
-    <h1>PipeFlex Web <span class="badge">Stage 1</span></h1>
+    <h1>PipeFlex Web <span class="badge">Stage 2</span></h1>
     <div class="disclaimer">자체 계산값, 검증 전 사전 검토용 | 단위: mm, kg, kg·m, kg/cm², °C (Y축 수직)</div>
   </header>
 
@@ -55,8 +55,33 @@
     </section>
 
     <section class="panel-right">
+      <div class="view-tabs">
+        <button id="tab3d" class="tab-btn active">3D 뷰어</button>
+        <button id="tabIso" class="tab-btn">도면 트레이서 (ISO 클릭)</button>
+
+        <div id="isoControls" class="iso-controls hidden">
+          <label class="file-btn">PDF/이미지 열기<input type="file" id="inputIsoFile" accept=".pdf,.png,.jpg,.jpeg" hidden /></label>
+          <select id="isoAxisMode">
+            <option value="AUTO">자동 (30/90/150°)</option>
+            <option value="+X">+X (우하)</option>
+            <option value="-X">-X (좌상)</option>
+            <option value="+Y">+Y (상)</option>
+            <option value="-Y">-Y (하)</option>
+            <option value="+Z">+Z (좌하)</option>
+            <option value="-Z">-Z (우상)</option>
+          </select>
+          <input type="number" id="isoLength" value="1000" min="1" step="100" title="구간 길이 (mm)" />
+          <span>mm</span>
+          <button id="btnIsoClear">트레이스 초기화</button>
+        </div>
+      </div>
+
       <div id="viewport3d"></div>
-      <div class="legend">
+      <div id="isoWrap" class="iso-wrap hidden">
+        <canvas id="isoCanvas"></canvas>
+      </div>
+
+      <div class="legend" id="legend3d">
         <span><i class="dot pipe"></i>Pipe</span>
         <span><i class="dot elbow"></i>Elbow</span>
         <span><i class="dot valve"></i>Valve</span>
