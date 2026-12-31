@@ -265,6 +265,7 @@ export function solveLinearPipe(model, options = {}) {
       K[base + 0][base + 0] += penalty;
     }
   });
+// ... (앞부분 동일: G_ACCEL ~ solveLinearSystem ~ elementTransform ~ solveLinearPipe의 U 계산까지) ...
 
   const U = solveLinearSystem(K, F);
 
@@ -281,17 +282,20 @@ export function solveLinearPipe(model, options = {}) {
     };
   });
 
+  // 패널티 스프링 반력: 외력 방향으로 변위 U가 생기므로 지지 반력은 -penalty * U
   const reactions = [];
   model.nodes.forEach((n, idx) => {
     const type = n.support?.type || 'NONE';
     if (type === 'NONE') return;
     const b = idx * 6;
-    const fx = K[b].reduce((s, v, j) => s + v * U[j], 0) - F[b];
-    const fy = K[b + 1].reduce((s, v, j) => s + v * U[j], 0) - F[b + 1];
-    const fz = K[b + 2].reduce((s, v, j) => s + v * U[j], 0) - F[b + 2];
-    const mx = (K[b + 3].reduce((s, v, j) => s + v * U[j], 0) - F[b + 3]) / 1000; // kg·m
-    const my = (K[b + 4].reduce((s, v, j) => s + v * U[j], 0) - F[b + 4]) / 1000;
-    const mz = (K[b + 5].reduce((s, v, j) => s + v * U[j], 0) - F[b + 5]) / 1000;
+
+    const fx = (type === 'ANCHOR' || type === 'GUIDE' || type === 'LINE_STOP') ? -penalty * U[b] : 0;
+    const fy = (type === 'ANCHOR' || type === 'Y-REST') ? -penalty * U[b + 1] : 0;
+    const fz = (type === 'ANCHOR' || type === 'GUIDE') ? -penalty * U[b + 2] : 0;
+    const mx = type === 'ANCHOR' ? (-penalty * U[b + 3]) / 1000 : 0; // kg·m
+    const my = type === 'ANCHOR' ? (-penalty * U[b + 4]) / 1000 : 0;
+    const mz = type === 'ANCHOR' ? (-penalty * U[b + 5]) / 1000 : 0;
+
     reactions.push({ nodeId: n.id, type, fx, fy, fz, mx, my, mz });
   });
 
@@ -308,7 +312,7 @@ export function cantileverTipDeflectionTheory(P, L, E_cm2, I) {
 export function runSolverSelfTest() {
   const results = [];
 
-  // 1) 외팔보 끝단 처짐 이론해 비교 (절반 500kg 집중하중)
+  // 1) 외팔보 끝단 처짐 이론해 비교 (노드2 집중하중 500kg + 배관 등분포 자중 포함)
   const beamModel = {
     properties: {
       pipe: { od: 200, thickness: 10, corrosion: 0, E: 2100000, alpha: 0 },
@@ -322,10 +326,19 @@ export function runSolverSelfTest() {
     ],
     elements: [{ id: 1, from: 1, to: 2, type: 'PIPE', weight: 1000 }]
   };
+
   const { I } = computeSectionProps(beamModel.properties.pipe);
+  const wUnit = computeUnitWeightKgPerMm(beamModel); // kg/mm
+  const E_mm = 2100000 * KGCM2_TO_KGMM2;
+  const L = 5000;
+
   const resBeam = solveLinearPipe(beamModel, { includeWeight: true, includeThermal: false });
   const tipUy = resBeam.displacements[1].uy;
-  const theoryUy = cantileverTipDeflectionTheory(500, 5000, 2100000, I);
+
+  const tipPointUy = cantileverTipDeflectionTheory(500, L, 2100000, I);
+  const tipDistUy = -(wUnit * L ** 4) / (8 * E_mm * I);
+  const theoryUy = tipPointUy + tipDistUy;
+
   const relErr = Math.abs((tipUy - theoryUy) / theoryUy);
   results.push({
     name: '외팔보 끝단 처짐(이론해 대비)',
@@ -333,14 +346,14 @@ export function runSolverSelfTest() {
     detail: `FEM=${tipUy.toFixed(2)}mm, 이론=${theoryUy.toFixed(2)}mm, 오차=${(relErr * 100).toFixed(2)}%`
   });
 
-  // 2) 평형 검증 (수직 반력 합계 = 적용 외력 합계)
+  // 2) 평형 검증 (수직 반력 합계 = 집중하중 1000kg + 배관 자중)
   const sumFy = resBeam.reactions.reduce((s, r) => s + r.fy, 0);
-  const expectedFy = 1000; // 반력은 외력(-1000kg)을 지지하므로 +1000kg 근사
+  const expectedFy = 1000 + wUnit * L;
   const eqErr = Math.abs(sumFy - expectedFy);
   results.push({
     name: '외팔보 수직 평형',
     pass: eqErr < 1,
-    detail: `ΣFy_rx=${sumFy.toFixed(2)}kg (기대값 ${expectedFy}kg)`
+    detail: `ΣFy_rx=${sumFy.toFixed(2)}kg (기대값 ${expectedFy.toFixed(2)}kg)`
   });
 
   // 3) L형 배관 열팽창 부호 검증
